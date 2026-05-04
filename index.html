@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JAAX-KEY</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red: #e00;
+      --red-bright: #ff2222;
+      --red-dark: #990000;
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --surface2: #1a1a26;
+      --border: #2a2a3a;
+      --text: #e8e8f0;
+      --muted: #666688;
+      --accent: #ff4444;
+      --green: #22cc66;
+      --orange: #ff9933;
+      --key-life: 25200000; /* 7 hours in ms */
+    }
+
+    html, body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px 60px;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(220,0,0,0.15) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 80% 110%, rgba(180,0,0,0.08) 0%, transparent 50%);
+    }
+
+    /* ── BANNER ── */
+    .banner {
+      position: relative;
+      width: 100%;
+      max-width: 700px;
+      margin-bottom: 48px;
+      border-radius: 18px;
+      overflow: hidden;
+      padding: 40px 32px;
+      text-align: center;
+      background: linear-gradient(135deg, #6a0000 0%, #cc0000 35%, #ff1111 50%, #cc0000 65%, #6a0000 100%);
+      box-shadow: 0 0 0 1px rgba(255,80,80,0.3), 0 8px 32px rgba(200,0,0,0.5), 0 0 80px rgba(255,0,0,0.2);
+    }
+    .banner::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 0%, transparent 30%, rgba(255,255,255,0.35) 50%, transparent 70%, transparent 100%);
+      animation: shine 3s ease-in-out infinite;
+    }
+    @keyframes shine {
+      0%   { transform: translateX(-120%); }
+      60%  { transform: translateX(120%); }
+      100% { transform: translateX(120%); }
+    }
+    .banner::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.06) 3px, rgba(0,0,0,0.06) 4px);
+      pointer-events: none;
+    }
+    .banner-title {
+      position: relative;
+      font-size: clamp(2.8rem, 8vw, 5rem);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: #fff;
+      text-shadow: 0 0 12px rgba(255,180,180,0.9), 0 0 30px rgba(255,100,100,0.6), 0 2px 4px rgba(0,0,0,0.5);
+    }
+    .banner-subtitle {
+      position: relative;
+      margin-top: 8px;
+      font-size: 0.9rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: rgba(255,220,220,0.85);
+      font-weight: 500;
+    }
+
+    /* ── CARD ── */
+    .card {
+      width: 100%;
+      max-width: 700px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: 0 4px 40px rgba(0,0,0,0.4);
+      margin-bottom: 24px;
+    }
+    .card-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 20px;
+    }
+
+    /* ── KEY DISPLAY ── */
+    .key-display-wrap { position: relative; margin-bottom: 12px; }
+    .key-display {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 56px 18px 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1rem;
+      color: #fff;
+      letter-spacing: 0.08em;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      word-break: break-all;
+      min-height: 60px;
+      display: flex;
+      align-items: center;
+    }
+    .key-display.active {
+      border-color: rgba(255,60,60,0.5);
+      box-shadow: 0 0 0 3px rgba(220,0,0,0.12), inset 0 0 20px rgba(180,0,0,0.05);
+    }
+    .key-display-text { flex: 1; }
+    .key-display-text.placeholder {
+      color: var(--muted);
+      font-style: italic;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.9rem;
+    }
+    .copy-btn {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      width: 34px;
+      height: 34px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      transition: all 0.2s;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(255,60,60,0.08); }
+    .copy-btn.copied { border-color: var(--green); color: var(--green); background: rgba(34,204,102,0.1); }
+
+    /* ── ACTIVE KEY EXPIRY BOX ── */
+    .expiry-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      display: none;
+    }
+    .expiry-box.visible { display: block; }
+    .expiry-box.expired { border-color: rgba(255,60,60,0.4); }
+    .expiry-box.warning { border-color: rgba(255,153,51,0.4); }
+    .expiry-box.ok { border-color: rgba(34,204,102,0.3); }
+
+    .expiry-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .expiry-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .expiry-countdown {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--green);
+      transition: color 0.3s;
+    }
+    .expiry-countdown.warning { color: var(--orange); }
+    .expiry-countdown.expired-text { color: var(--accent); }
+
+    /* Progress bar */
+    .expiry-bar-bg {
+      height: 6px;
+      background: var(--surface2);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .expiry-bar {
+      height: 100%;
+      border-radius: 99px;
+      background: var(--green);
+      transition: width 1s linear, background 0.5s;
+      width: 100%;
+    }
+    .expiry-bar.warning { background: var(--orange); }
+    .expiry-bar.expired-bar { background: var(--accent); width: 0% !important; }
+
+    .expiry-dates {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 6px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* ── BUTTONS ── */
+    .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 480px) { .btn-group { grid-template-columns: 1fr; } }
+    .btn {
+      position: relative;
+      overflow: hidden;
+      border: none;
+      border-radius: 10px;
+      padding: 14px 20px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      transition: transform 0.15s, box-shadow 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.15) 50%, transparent 70%);
+      transform: translateX(-120%);
+      transition: transform 0.4s ease;
+    }
+    .btn:hover::after { transform: translateX(120%); }
+    .btn-primary { background: linear-gradient(135deg, #cc0000, #ff2222, #cc0000); color: #fff; box-shadow: 0 4px 20px rgba(200,0,0,0.4); }
+    .btn-primary:hover { box-shadow: 0 6px 28px rgba(220,0,0,0.55); transform: translateY(-1px); }
+    .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: rgba(255,60,60,0.4); background: rgba(255,40,40,0.06); transform: translateY(-1px); }
+
+    /* ── STATS ── */
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 24px; }
+    .stat-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 16px; text-align: center; }
+    .stat-value { font-size: 1.8rem; font-weight: 700; color: var(--accent); font-family: 'JetBrains Mono', monospace; }
+    .stat-label { font-size: 0.72rem; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 4px; }
+
+    /* ── FORMAT ── */
+    .format-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+    .format-chip {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      color: var(--muted);
+      transition: all 0.2s;
+      font-family: 'Inter', sans-serif;
+    }
+    .format-chip.active { background: rgba(200,0,0,0.15); border-color: rgba(200,0,0,0.4); color: var(--accent); }
+
+    /* ── HISTORY ── */
+    .history-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+
+    .history-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      animation: slideIn 0.3s ease;
+      transition: border-color 0.3s, opacity 0.3s;
+    }
+    .history-item.expired-item { opacity: 0.55; border-color: rgba(255,60,60,0.2); }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .history-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .history-key {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      color: #ccc;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .history-key.expired-key { color: var(--muted); text-decoration: line-through; }
+
+    .history-meta { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .badge {
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      padding: 2px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+    .badge-random { background: rgba(200,0,0,0.15); color: #ff6666; border: 1px solid rgba(200,0,0,0.25); }
+    .badge-get { background: rgba(60,80,220,0.12); color: #8899ff; border: 1px solid rgba(60,80,220,0.2); }
+    .badge-expired { background: rgba(255,60,60,0.1); color: var(--accent); border: 1px solid rgba(255,60,60,0.2); }
+
+    .history-copy {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--muted);
+      padding: 2px;
+      display: flex;
+      transition: color 0.2s;
+    }
+    .history-copy:hover { color: var(--accent); }
+
+    /* Mini expiry bar */
+    .mini-expiry {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .mini-bar-bg {
+      flex: 1;
+      height: 4px;
+      background: var(--surface2);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .mini-bar {
+      height: 100%;
+      border-radius: 99px;
+      background: var(--green);
+      transition: width 1s linear, background 0.5s;
+    }
+    .mini-bar.warning { background: var(--orange); }
+    .mini-bar.expired-bar { background: var(--accent); }
+    .mini-countdown {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--muted);
+      flex-shrink: 0;
+      min-width: 68px;
+      text-align: right;
+    }
+    .mini-countdown.warning { color: var(--orange); }
+    .mini-countdown.expired-text { color: var(--accent); }
+
+    .empty-history { text-align: center; color: var(--muted); font-size: 0.88rem; padding: 20px 0; }
+
+    /* ── TOAST ── */
+    .toast-container { position: fixed; bottom: 30px; right: 30px; display: flex; flex-direction: column; gap: 10px; z-index: 999; }
+    .toast {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 20px;
+      font-size: 0.88rem;
+      color: var(--text);
+      box-shadow: 0 4px 24px rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: toastIn 0.3s ease;
+      max-width: 280px;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateX(30px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .footer { margin-top: 32px; color: var(--muted); font-size: 0.8rem; text-align: center; letter-spacing: 0.05em; }
+    svg { display: block; }
+  </style>
+</head>
+<body>
+
+  <!-- BANNER -->
+  <div class="banner">
+    <div class="banner-title">JAAX-KEY</div>
+    <div class="banner-subtitle">Secure Key Generator &amp; Manager</div>
+  </div>
+
+  <!-- MAIN CARD -->
+  <div class="card">
+    <div class="card-title">Session Stats</div>
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-value" id="stat-total">0</div>
+        <div class="stat-label">Keys Generated</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value" id="stat-active">0</div>
+        <div class="stat-label">Active Keys</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value" id="stat-copied">0</div>
+        <div class="stat-label">Copied</div>
+      </div>
+    </div>
+
+    <div class="card-title" style="margin-top:4px;">Key Format</div>
+    <div class="format-row" id="format-row">
+      <button class="format-chip active" data-format="hex">HEX-32</button>
+      <button class="format-chip" data-format="uuid">UUID v4</button>
+      <button class="format-chip" data-format="alphanumeric">AlphaNum-24</button>
+      <button class="format-chip" data-format="base64">Base64-32</button>
+      <button class="format-chip" data-format="jaax">JAAX Style</button>
+    </div>
+
+    <!-- Key Display -->
+    <div class="key-display-wrap">
+      <div class="key-display" id="key-display">
+        <span class="key-display-text placeholder" id="key-text">No key generated yet...</span>
+      </div>
+      <button class="copy-btn" id="copy-main-btn" title="Copy" onclick="copyMain()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Active Key Expiry -->
+    <div class="expiry-box" id="expiry-box">
+      <div class="expiry-header">
+        <span class="expiry-label">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display:inline-block;vertical-align:middle;margin-right:5px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Key Expires In
+        </span>
+        <span class="expiry-countdown" id="main-countdown">07:00:00</span>
+      </div>
+      <div class="expiry-bar-bg">
+        <div class="expiry-bar" id="main-bar"></div>
+      </div>
+      <div class="expiry-dates">
+        <span id="main-created">Created: —</span>
+        <span id="main-expires">Expires: —</span>
+      </div>
+    </div>
+
+    <!-- Buttons -->
+    <div class="btn-group">
+      <button class="btn btn-secondary" onclick="getKey()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="7.5" cy="15.5" r="5.5"/>
+          <path d="M21 8.5V2l-3 3-3-3v6.5"/>
+          <path d="M13 11l8.5-8.5"/>
+        </svg>
+        Get Key
+      </button>
+      <button class="btn btn-primary" onclick="getRandomKey()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="16 3 21 3 21 8"/>
+          <line x1="4" y1="20" x2="21" y2="3"/>
+          <polyline points="21 16 21 21 16 21"/>
+          <line x1="15" y1="15" x2="21" y2="21"/>
+        </svg>
+        Get Random Key
+      </button>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <div class="card-title" style="margin-bottom:0;">Key History <span id="history-count" style="color:var(--muted);font-weight:400;letter-spacing:0;text-transform:none;font-size:0.8rem;"></span></div>
+      <button class="btn btn-secondary" style="padding:6px 14px;font-size:0.8rem;border-radius:7px;" onclick="clearHistory()">Clear All</button>
+    </div>
+    <ul class="history-list" id="history-list">
+      <li class="empty-history">No keys generated yet. Use the buttons above!</li>
+    </ul>
+  </div>
+
+  <div class="footer">JAAX-KEY &nbsp;·&nbsp; Keys expire after 7 hours &nbsp;·&nbsp; All generated client-side</div>
+  <div class="toast-container" id="toast-container"></div>
+
+  <script>
+    const KEY_LIFE_MS = 7 * 60 * 60 * 1000; // 7 hours
+
+    let currentKeyId = null;
+    let selectedFormat = 'hex';
+    let stats = { total: 0, copied: 0 };
+    let keys = loadKeys();
+
+    // ── Persist ──
+    function saveKeys() {
+      localStorage.setItem('jaax_keys', JSON.stringify(keys));
+    }
+    function loadKeys() {
+      try { return JSON.parse(localStorage.getItem('jaax_keys') || '[]'); }
+      catch { return []; }
+    }
+
+    // ── Format Selector ──
+    document.querySelectorAll('.format-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.format-chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        selectedFormat = chip.dataset.format;
+      });
+    });
+
+    // ── Key Generation ──
+    function generateHex32() {
+      const a = new Uint8Array(16); crypto.getRandomValues(a);
+      return Array.from(a).map(b => b.toString(16).padStart(2,'0')).join('').toUpperCase();
+    }
+    function generateUUID() {
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16).toUpperCase();
+      });
+    }
+    function generateAlphaNum24() {
+      const ch = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', a = new Uint8Array(24);
+      crypto.getRandomValues(a);
+      return Array.from(a).map(b => ch[b % ch.length]).join('');
+    }
+    function generateBase64() {
+      const a = new Uint8Array(24); crypto.getRandomValues(a);
+      return btoa(String.fromCharCode(...a)).replace(/[+/=]/g, c=>({'+':'A','/':'B','=':''}[c])).slice(0,32).toUpperCase();
+    }
+    function generateJAAX() {
+      const part = () => {
+        const ch = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', a = new Uint8Array(8);
+        crypto.getRandomValues(a);
+        return Array.from(a).map(b => ch[b % ch.length]).join('');
+      };
+      return `JAAX-${part()}-${part()}-${part()}`;
+    }
+    function makeKey() {
+      switch (selectedFormat) {
+        case 'hex': return generateHex32();
+        case 'uuid': return generateUUID();
+        case 'alphanumeric': return generateAlphaNum24();
+        case 'base64': return generateBase64();
+        case 'jaax': return generateJAAX();
+        default: return generateHex32();
+      }
+    }
+
+    // ── Time Helpers ──
+    function fmtCountdown(ms) {
+      if (ms <= 0) return 'EXPIRED';
+      const h = Math.floor(ms / 3600000);
+      const m = Math.floor((ms % 3600000) / 60000);
+      const s = Math.floor((ms % 60000) / 1000);
+      return [h,m,s].map(n => String(n).padStart(2,'0')).join(':');
+    }
+    function fmtTime(ts) {
+      return new Date(ts).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+    }
+    function fmtDate(ts) {
+      return new Date(ts).toLocaleString([], { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
+    }
+
+    // ── Display Key ──
+    function displayKey(key, type) {
+      const now = Date.now();
+      const entry = {
+        id: now + Math.random().toString(36).slice(2),
+        key,
+        type,
+        createdAt: now,
+        expiresAt: now + KEY_LIFE_MS
+      };
+
+      keys.unshift(entry);
+      if (keys.length > 20) keys.pop();
+      saveKeys();
+
+      currentKeyId = entry.id;
+      stats.total++;
+      updateMainDisplay(entry);
+      updateStats();
+      renderHistory();
+    }
+
+    function updateMainDisplay(entry) {
+      const el = document.getElementById('key-text');
+      el.textContent = entry.key;
+      el.classList.remove('placeholder');
+      document.getElementById('key-display').classList.add('active');
+
+      document.getElementById('main-created').textContent = 'Created: ' + fmtTime(entry.createdAt);
+      document.getElementById('main-expires').textContent = 'Expires: ' + fmtTime(entry.expiresAt);
+
+      const box = document.getElementById('expiry-box');
+      box.classList.add('visible');
+      tickMainExpiry(entry);
+    }
+
+    function tickMainExpiry(entry) {
+      const box = document.getElementById('expiry-box');
+      const cd = document.getElementById('main-countdown');
+      const bar = document.getElementById('main-bar');
+      const now = Date.now();
+      const remaining = entry.expiresAt - now;
+      const pct = Math.max(0, remaining / KEY_LIFE_MS) * 100;
+
+      if (remaining <= 0) {
+        cd.textContent = 'EXPIRED';
+        cd.className = 'expiry-countdown expired-text';
+        bar.style.width = '0%';
+        bar.className = 'expiry-bar expired-bar';
+        box.className = 'expiry-box visible expired';
+      } else {
+        cd.textContent = fmtCountdown(remaining);
+        const isWarn = remaining < 3600000;
+        cd.className = 'expiry-countdown' + (isWarn ? ' warning' : '');
+        bar.style.width = pct + '%';
+        bar.className = 'expiry-bar' + (isWarn ? ' warning' : '');
+        box.className = 'expiry-box visible' + (isWarn ? ' warning' : ' ok');
+      }
+    }
+
+    function getKey() {
+      displayKey(makeKey(), 'get');
+      showToast('🔑', 'Key retrieved! Expires in 7h');
+    }
+    function getRandomKey() {
+      displayKey(makeKey(), 'random');
+      showToast('🎲', 'Random key! Expires in 7h');
+    }
+
+    // ── Copy ──
+    function copyMain() {
+      const txt = document.getElementById('key-text');
+      if (txt.classList.contains('placeholder')) { showToast('⚠️', 'No key to copy!'); return; }
+      doCopy(txt.textContent);
+      const btn = document.getElementById('copy-main-btn');
+      btn.classList.add('copied');
+      btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`;
+      setTimeout(() => {
+        btn.classList.remove('copied');
+        btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+      }, 2000);
+    }
+
+    function doCopy(text) {
+      navigator.clipboard.writeText(text).catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.cssText = 'position:fixed;opacity:0';
+        document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); ta.remove();
+      });
+      stats.copied++;
+      updateStats();
+      showToast('✅', 'Copied to clipboard!');
+    }
+
+    // ── Stats ──
+    function updateStats() {
+      document.getElementById('stat-total').textContent = stats.total;
+      const active = keys.filter(k => Date.now() < k.expiresAt).length;
+      document.getElementById('stat-active').textContent = active;
+      document.getElementById('stat-copied').textContent = stats.copied;
+    }
+
+    // ── History ──
+    function renderHistory() {
+      const list = document.getElementById('history-list');
+      const countEl = document.getElementById('history-count');
+
+      if (keys.length === 0) {
+        list.innerHTML = '<li class="empty-history">No keys generated yet. Use the buttons above!</li>';
+        countEl.textContent = '';
+        return;
+      }
+      countEl.textContent = `(${keys.length})`;
+
+      list.innerHTML = keys.map(item => {
+        const now = Date.now();
+        const remaining = item.expiresAt - now;
+        const isExpired = remaining <= 0;
+        const isWarn = !isExpired && remaining < 3600000;
+        const pct = isExpired ? 0 : Math.max(0, remaining / KEY_LIFE_MS) * 100;
+        const countdownText = isExpired ? 'EXPIRED' : fmtCountdown(remaining);
+        const cdClass = isExpired ? 'expired-text' : (isWarn ? 'warning' : '');
+        const barClass = isExpired ? 'expired-bar' : (isWarn ? 'warning' : '');
+
+        return `
+        <li class="history-item ${isExpired ? 'expired-item' : ''}" data-id="${item.id}">
+          <div class="history-top">
+            <span class="history-key ${isExpired ? 'expired-key' : ''}" title="${item.key}">${item.key}</span>
+            <div class="history-meta">
+              ${isExpired
+                ? '<span class="badge badge-expired">Expired</span>'
+                : `<span class="badge ${item.type === 'random' ? 'badge-random' : 'badge-get'}">${item.type === 'random' ? 'Random' : 'Get'}</span>`
+              }
+              ${isExpired ? '' : `
+              <button class="history-copy" title="Copy" onclick="doCopy('${item.key}')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+              </button>`}
+            </div>
+          </div>
+          <div class="mini-expiry">
+            <div class="mini-bar-bg">
+              <div class="mini-bar ${barClass}" style="width:${pct}%"></div>
+            </div>
+            <span class="mini-countdown ${cdClass}">${countdownText}</span>
+          </div>
+        </li>`;
+      }).join('');
+    }
+
+    function clearHistory() {
+      keys = [];
+      currentKeyId = null;
+      saveKeys();
+      const el = document.getElementById('key-text');
+      el.textContent = 'No key generated yet...';
+      el.classList.add('placeholder');
+      document.getElementById('key-display').classList.remove('active');
+      document.getElementById('expiry-box').classList.remove('visible', 'ok', 'warning', 'expired');
+      renderHistory();
+      updateStats();
+      showToast('🗑️', 'History cleared');
+    }
+
+    // ── Toast ──
+    function showToast(icon, msg) {
+      const c = document.getElementById('toast-container');
+      const t = document.createElement('div');
+      t.className = 'toast';
+      t.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+      c.appendChild(t);
+      setTimeout(() => {
+        t.style.animation = 'toastIn 0.3s ease reverse';
+        setTimeout(() => t.remove(), 280);
+      }, 2500);
+    }
+
+    // ── Tick Loop (every second) ──
+    function tick() {
+      // Update main expiry box
+      if (currentKeyId) {
+        const entry = keys.find(k => k.id === currentKeyId);
+        if (entry) tickMainExpiry(entry);
+      }
+      // Re-render history countdowns (update in-place for performance)
+      const items = document.querySelectorAll('.history-item[data-id]');
+      if (items.length > 0) {
+        const now = Date.now();
+        let needsFullRender = false;
+
+        items.forEach(el => {
+          const id = el.dataset.id;
+          const entry = keys.find(k => k.id === id);
+          if (!entry) return;
+
+          const remaining = entry.expiresAt - now;
+          const wasExpired = el.classList.contains('expired-item');
+          const isExpired = remaining <= 0;
+
+          if (isExpired && !wasExpired) {
+            needsFullRender = true;
+            return;
+          }
+          if (isExpired) return;
+
+          const isWarn = remaining < 3600000;
+          const pct = Math.max(0, remaining / KEY_LIFE_MS) * 100;
+
+          const miniBar = el.querySelector('.mini-bar');
+          const miniCd = el.querySelector('.mini-countdown');
+          if (miniBar) {
+            miniBar.style.width = pct + '%';
+            miniBar.className = 'mini-bar' + (isWarn ? ' warning' : '');
+          }
+          if (miniCd) {
+            miniCd.textContent = fmtCountdown(remaining);
+            miniCd.className = 'mini-countdown' + (isWarn ? ' warning' : '');
+          }
+        });
+
+        if (needsFullRender) {
+          renderHistory();
+          updateStats();
+        }
+      }
+    }
+
+    // ── Init ──
+    if (keys.length > 0) {
+      stats.total = keys.length;
+      const latest = keys[0];
+      currentKeyId = latest.id;
+      updateMainDisplay(latest);
+      renderHistory();
+      updateStats();
+    }
+
+    setInterval(tick, 1000);
+  </script>
+</body>
+</html>
